@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1B4F82" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Fiscalización ONAT</title>
+  <style>
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      font-family:system-ui,-apple-system,sans-serif;
+      background:#DCEEFB;
+      color:#10253A;
+      padding:8px;
+    }
+    .wrap { max-width:920px; margin:0 auto; display:grid; gap:8px; }
+    .card {
+      background:#FFFFFF;
+      border:1px solid #9EC7E8;
+      border-radius:10px;
+      padding:10px;
+    }
+    .hero { border-top:4px solid #F6B40E; }
+    .brand { display:flex; align-items:center; gap:8px; }
+    .brand img { width:38px; height:38px; border-radius:9px; border:2px solid #F6B40E; flex-shrink:0; }
+    h1 { margin:0; font-size:1.05rem; color:#1B4F82; }
+    h2 { margin:0 0 6px; font-size:0.92rem; color:#1B4F82; }
+    h3 { margin:8px 0 4px; font-size:0.84rem; color:#1B4F82; }
+    .sub { margin:2px 0 0; font-size:0.74rem; color:#47627D; word-break:break-all; }
+    .row { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:6px; }
+    label { display:grid; gap:2px; font-size:0.75rem; color:#47627D; font-weight:600; }
+    input, select {
+      width:100%; padding:6px; border:1px solid #9EC7E8; border-radius:6px;
+      font-size:0.86rem; color:#1B4F82; background:#FAFDFF;
+    }
+    button {
+      border:1px solid #9EC7E8; background:#FFFFFF; color:#1B4F82;
+      padding:6px 10px; border-radius:7px; font-size:0.8rem; font-weight:600;
+    }
+    button.primary { background:#2E78B7; color:#fff; border-color:#2E78B7; }
+    button.ok { background:#1B4F82; color:#fff; border-color:#1B4F82; }
+    button.help-btn { background:#FFF7DF; border-color:#F6B40E; color:#7A5300; }
+    .tab.active { background:#1B4F82; color:#fff; border-color:#1B4F82; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:0.76rem; min-width:1020px; }
+    th, td { border:1px solid #B8D7F0; padding:4px; text-align:right; }
+    th { background:#DCEEFB; color:#1B4F82; text-align:center; }
+    .help-table { min-width:100%; margin-top:4px; }
+    .help-table td, .help-table th { text-align:left; padding:5px 7px; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:6px; }
+    .kpi { border:1px solid #B8D7F0; border-radius:8px; padding:7px; background:#F3F9FE; }
+    .kpi span { display:block; font-size:0.72rem; color:#47627D; }
+    .kpi strong { font-size:0.94rem; color:#1B4F82; }
+    .kpi.total { background:#FFF7DF; border-color:#F6B40E; }
+    .kpi.total strong { color:#7A5300; }
+    .status { font-size:0.75rem; color:#1B4F82; font-weight:600; min-height:1em; margin-top:5px; }
+    .warn { font-size:0.75rem; color:#8A3B00; font-weight:700; min-height:1em; margin-top:3px; }
+    .hidden { display:none; }
+    .item {
+      display:flex; justify-content:space-between; align-items:center;
+      border:1px solid #B8D7F0; border-radius:7px; padding:6px;
+      margin-bottom:5px; font-size:0.8rem; gap:6px; background:#F8FCFF;
+    }
+    .help-box {
+      background:#F3F9FE; border-left:4px solid #2E78B7;
+      padding:7px 9px; border-radius:5px; font-size:0.8rem; margin:5px 0;
+    }
+    .help-list { margin:4px 0 6px 16px; padding:0; font-size:0.8rem; line-height:1.4; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card hero">
+    <div class="row" style="justify-content:space-between;">
+      <div class="brand">
+        <img src="icon-192.png" alt="ONAT" />
+        <div>
+          <h1>Fiscalización ONAT · Modo Ligero</h1>
+          <p class="sub" id="rootInfo"></p>
+        </div>
+      </div>
+      <div class="row">
+        <button class="primary" id="btnNuevo">Nuevo</button>
+        <button id="btnEjemplo">Ejemplo</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:7px; justify-content:space-between;">
+      <div class="row">
+        <button class="tab active" data-tab="calculo">Cálculo</button>
+        <button class="tab" data-tab="feriados">Feriados</button>
+        <button class="tab" data-tab="historial">Historial</button>
+        <button class="tab help-btn" data-tab="ayuda">Ayuda</button>
+      </div>
+      <div class="row">
+        <button class="ok" id="btnExcel">Excel</button>
+        <button id="btnSalvarBD">Salvar BD</button>
+        <button id="btnRestaurarBD">Restaurar</button>
+        <input type="file" id="fileBD" accept=".json" class="hidden" />
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div id="tab-calculo" class="wrap" style="padding:0;">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <h2 style="margin:0;">Datos del caso</h2>
+        <div class="row">
+          <button class="tab active" data-metodo="escala">Con escala</button>
+          <button class="tab" data-metodo="diario">0.1% diario</button>
+        </div>
+      </div>
+      <div class="grid">
+        <label>Contribuyente<input id="contribuyente" type="text" /></label>
+        <label>Base (ingreso)<input id="base" type="number" step="0.01" /></label>
+        <label>Deducción<input id="deduccion" type="number" step="0.01" /></label>
+        <label>Tasa 1 (%)<input id="tasa1" type="number" step="0.01" /></label>
+        <label>Tasa 2 (%)<input id="tasa2" type="number" step="0.01" /></label>
+        <label>Multa sobre pendiente (%)<input id="multa" type="number" step="0.01" /></label>
+        <label>Fecha de corte<input id="fechaCorte" type="date" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:5px;">
+        <h2 style="margin:0;">Meses y vencimientos</h2>
+        <button id="btnAddMes">+ Mes</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mes</th><th>Vencimiento</th><th>Calc.</th><th>A mano</th>
+              <th>Usados</th><th>%</th><th>Cuota T1</th><th>Pagó T1</th><th>Pend. T1</th><th>Rec. T1</th>
+              <th>Cuota T2</th><th>Pagó T2</th><th>Pend. T2</th><th>Rec. T2</th><th>T1 papel</th><th>T2 papel</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Totales (Párrafo Recargo: 106012)</h2>
+      <div class="kpis" id="kpis"></div>
+    </div>
+  </div>
+
+  <div id="tab-feriados" class="card hidden">
+    <h2>Feriados oficiales de Cuba</h2>
+    <div class="row" style="margin-bottom:6px;">
+      <input id="fFecha" type="date" style="max-width:155px;" />
+      <input id="fNombre" type="text" placeholder="Nombre del feriado" style="max-width:230px;" />
+      <button class="primary" id="btnAddF">Agregar</button>
+    </div>
+    <label style="max-width:140px; margin-bottom:6px;">Año
+      <select id="fAnio"></select>
+    </label>
+    <div id="listF"></div>
+  </div>
+
+  <div id="tab-historial" class="card hidden">
+    <h2>Historial archivado</h2>
+    <div id="listH"></div>
+  </div>
+
+  <div id="tab-ayuda" class="card hidden">
+    <h2>Guía rápida para fiscalizadores</h2>
+    <div class="help-box">
+      Versión optimizada para teléfonos de <b>2 GB de RAM</b>: el cálculo ocurre directo en pantalla, sin instalar nada. Los datos se guardan en este teléfono y el Excel se descarga a <b>Descargas</b>.
+    </div>
+
+    <h3>1. Paso a paso</h3>
+    <ol class="help-list">
+      <li>Toca <b>Nuevo</b> para limpiar (el caso anterior se archiva en <b>Historial</b>).</li>
+      <li>Llena <b>Contribuyente</b>, <b>Base</b>, <b>Deducción</b> (<b>0</b> si no hay), <b>Tasa 1</b>, <b>Tasa 2</b>, <b>Multa sobre pendiente (%)</b> y <b>Fecha de corte</b>.</li>
+      <li>Escribe cada <b>Mes</b> y su <b>Vencimiento</b>. Los días hábiles y recargos salen al instante. Una fila sin <b>Mes</b> no cuenta en los totales.</li>
+      <li>Si el contribuyente ya pagó algo de ese mes, escríbelo en <b>Pagó T1</b> (10 %) y <b>Pagó T2</b> (5 %). Se resta de la cuota y el recargo y la multa se calculan solo sobre lo que falta (<b>Pend.</b>).</li>
+      <li>Toca <b>Excel</b> para generar el archivo con fórmulas.</li>
+    </ol>
+
+    <h3>2. Escala de Recargo por Mora (Ley 113 Art. 425 / DL 107)</h3>
+    <table class="help-table">
+      <thead>
+        <tr><th>Días hábiles</th><th>Recargo</th><th>Detalle</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0 o menos</td><td><b>0 %</b></td><td>Pagado en término.</td></tr>
+        <tr><td>1 a 30 días</td><td><b>2 %</b></td><td>Tramo fijo excluyente.</td></tr>
+        <tr><td>31 a 60 días</td><td><b>5 %</b></td><td>Tramo fijo excluyente.</td></tr>
+        <tr><td>Más de 60 días</td><td><b>0.1 % diario</b></td><td>Por todos los días hábiles, con <b>tope del 40 %</b>.</td></tr>
+      </tbody>
+    </table>
+    <div class="help-box">
+      El método <b>0.1% diario</b> aplica 0.1 % por cada día hábil y <b>también tiene tope del 40 %</b>.
+    </div>
+
+    <h3>3. Qué hace la app por ti</h3>
+    <ul class="help-list">
+      <li><b>Pagos ya hechos:</b> <b>Pend. = Cuota − Pagó</b>. El recargo por mora se aplica sobre el pendiente de cada mes, y la multa sobre el pendiente total. Si en un mes pagó de más, el pendiente de ese mes queda en 0 (no compensa otros meses). El Excel trae las mismas columnas.</li>
+      <li><b>Autoguardado:</b> el caso que estás escribiendo se guarda solo en el teléfono. Si recargas la página o Android cierra Chrome, lo recuperas.</li>
+      <li><b>Historial sin duplicados:</b> si abres un caso archivado y lo vuelves a archivar, se actualiza el mismo; no se crea otra copia.</li>
+      <li><b>Redondeo:</b> cada cuota, recargo y multa se redondea a 2 decimales por fila, igual que en el Excel.</li>
+      <li><b>Feriados:</b> los que quites o agregues se respetan siempre, tanto en la app como en el Excel. Vienen cargados de 2024 a 2040; si usas un año posterior, la app te avisa.</li>
+      <li><b>Excel:</b> el nombre incluye la hora (ONAT_nombre_fecha_HHMM.xlsx), así no se sobrescribe uno anterior. Si no hay fecha de corte, el Excel no da error. Se descarga a Descargas.</li>
+      <li><b>BD:</b> <b>Salvar BD</b> descarga una copia con fecha (archivo .json). <b>Restaurar</b> carga un .json, por ejemplo el <b>bd_actual.json</b> de la app anterior (carpeta APP_Fiscalizacion/BD), para recuperar tu historial y tus feriados. Si los datos guardados se dañan, la app usa el respaldo automático.</li>
+    </ul>
+
+    <h3>4. Consejos para teléfonos de 2 GB de RAM</h3>
+    <ul class="help-list">
+      <li><b>Cómo abrirla:</b> toca el ícono <b>Fiscalización ONAT</b> de la pantalla de inicio. No necesitas Pydroid ni ningún otro programa: la app funciona sola.</li>
+      <li>Cierra pestañas extra en Chrome antes de abrir la app.</li>
+      <li>El <b>Recargo por Mora</b> se paga aparte por el párrafo <b>106012</b>; la tarjeta <b>Total digital (-3%)</b> refleja el descuento por Transfermóvil.</li>
+    </ul>
+  </div>
+</div>
+<script>
+const TOPE = 0.40;
+const LS_KEY = "fisc_borrador_v2";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const r2 = n => Math.round(n * 100 + 1e-7) / 100;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmt = n => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const setSt = s => { document.getElementById("status").textContent = s; };
+
+const blankMes = () => ({ mes: "", vencimiento: "", diasMano: "", pago1: "", pago2: "", papel1: "", papel2: "" });
+const blankCase = metodo => ({
+  id: newId(), contribuyente: "", base: "", deduccion: 0, tasa1: 10, tasa2: 5,
+  multa: 0, fechaCorte: "", metodo: metodo || "escala", meses: [blankMes()]
+});
+const sampleCase = () => ({
+  id: newId(), contribuyente: "Ejemplo guía ONAT",
+  base: 422640, deduccion: 3260, tasa1: 10, tasa2: 5, multa: 20,
+  fechaCorte: "2026-04-20", metodo: "escala",
+  meses: [["Oct", "2025-10-20"], ["Nov", "2025-11-20"], ["Dic", "2025-12-20"],
+          ["Ene", "2026-01-20"], ["Feb", "2026-02-20"], ["Mar", "2026-03-20"]]
+    .map(([mes, vencimiento]) => ({ ...blankMes(), mes, vencimiento }))
+});
+
+let db = { feriados: [], historial: [] };
+let cur = sampleCase();
+let lastTotal = 0;
+let saveT = null;
+
+function saveDraft() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(cur)); } catch (e) {}
+  }, 400);
+}
+function loadDraft() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (o && Array.isArray(o.meses) && o.meses.length) return o;
+  } catch (e) {}
+  return null;
+}
+function clearDraft() { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
+
+function parseUTC(iso) {
+  if (!iso || iso.length < 10) return null;
+  const p = iso.split("-").map(Number);
+  if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return null;
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+}
+
+function businessDays(vencIso, corteIso, hset) {
+  const start = parseUTC(vencIso);
+  const end = parseUTC(corteIso);
+  if (!start || !end || end <= start) return 0;
+  let count = 0;
+  const d = new Date(start.getTime() + 86400000);
+  while (d <= end) {
+    const wd = d.getUTCDay();
+    if (wd !== 0 && wd !== 6 && !hset.has(d.toISOString().slice(0, 10))) count++;
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return count;
+}
+
+function pctFor(dias, metodo) {
+  if (dias <= 0) return 0;
+  if (metodo === "diario") return Math.min(dias / 1000, TOPE);
+  if (dias <= 30) return 0.02;
+  if (dias <= 60) return 0.05;
+  return Math.min(dias / 1000, TOPE);
+}
+
+function computeLocal() {
+  const base = Number(cur.base) || 0;
+  const ded = Number(cur.deduccion) || 0;
+  const t1 = (Number(cur.tasa1) || 0) / 100;
+  const t2 = (Number(cur.tasa2) || 0) / 100;
+  const multaPct = (Number(cur.multa) || 0) / 100;
+  const hset = new Set(db.feriados.map(f => f.fecha));
+  const unit1 = r2(base * t1);
+  const unit2 = r2(Math.max(0, base - ded) * t2);
+
+  let sC = 0, sP = 0, sPe = 0, sR = 0;
+  const rows = cur.meses.map(m => {
+    const mes = String(m.mes || "").trim();
+    const venc = String(m.vencimiento || "").trim();
+    const calcDias = (mes && venc) ? businessDays(venc, cur.fechaCorte, hset) : 0;
+    const hasMano = m.diasMano !== "" && m.diasMano !== null && m.diasMano !== undefined;
+    const diasUsados = hasMano ? (parseInt(m.diasMano, 10) || 0) : calcDias;
+    const pct = pctFor(diasUsados, cur.metodo);
+    const cuota1 = mes ? unit1 : 0;
+    const cuota2 = mes ? unit2 : 0;
+    const pago1 = Math.max(0, Number(m.pago1) || 0);
+    const pago2 = Math.max(0, Number(m.pago2) || 0);
+    const pend1 = r2(Math.max(0, cuota1 - pago1));
+    const pend2 = r2(Math.max(0, cuota2 - pago2));
+    const rec1 = r2(pend1 * pct);
+    const rec2 = r2(pend2 * pct);
+    sC += cuota1 + cuota2; sP += pago1 + pago2; sPe += pend1 + pend2; sR += rec1 + rec2;
+    return { ...m, mes, calcDias, diasUsados, pct, cuota1, pend1, rec1, cuota2, pend2, rec2 };
+  });
+
+  const cuotasTotal = r2(sC);
+  const pagadoTotal = r2(sP);
+  const pendienteTotal = r2(sPe);
+  const recargosTotal = r2(sR);
+  const pendMasRec = r2(pendienteTotal + recargosTotal);
+  const multaVal = r2(pendienteTotal * multaPct);
+  const totalPagar = r2(pendMasRec + multaVal);
+  return { rows, cuotasTotal, pagadoTotal, pendienteTotal, recargosTotal, pendMasRec, multaVal, totalPagar, totalDigital: r2(totalPagar * 0.97) };
+}
+
+function renderTable() {
+  const res = computeLocal();
+  document.getElementById("tbody").innerHTML = res.rows.map((r, i) => `<tr>
+    <td><input data-i="${i}" data-k="mes" value="${esc(cur.meses[i].mes)}" style="min-width:52px;" /></td>
+    <td><input type="date" data-i="${i}" data-k="vencimiento" value="${esc(cur.meses[i].vencimiento)}" /></td>
+    <td id="cd-${i}">${r.calcDias}</td>
+    <td><input type="number" data-i="${i}" data-k="diasMano" value="${esc(cur.meses[i].diasMano)}" style="min-width:50px;" /></td>
+    <td><b id="du-${i}">${r.diasUsados}</b></td>
+    <td id="pc-${i}">${(r.pct * 100).toFixed(2)}%</td>
+    <td id="c1-${i}">${fmt(r.cuota1)}</td>
+    <td><input type="number" step="0.01" data-i="${i}" data-k="pago1" value="${esc(cur.meses[i].pago1)}" style="min-width:68px;" /></td>
+    <td id="pe1-${i}">${fmt(r.pend1)}</td><td id="r1-${i}">${fmt(r.rec1)}</td>
+    <td id="c2-${i}">${fmt(r.cuota2)}</td>
+    <td><input type="number" step="0.01" data-i="${i}" data-k="pago2" value="${esc(cur.meses[i].pago2)}" style="min-width:68px;" /></td>
+    <td id="pe2-${i}">${fmt(r.pend2)}</td><td id="r2-${i}">${fmt(r.rec2)}</td>
+    <td><input type="number" step="0.01" data-i="${i}" data-k="papel1" value="${esc(cur.meses[i].papel1)}" style="min-width:62px;" /></td>
+    <td><input type="number" step="0.01" data-i="${i}" data-k="papel2" value="${esc(cur.meses[i].papel2)}" style="min-width:62px;" /></td>
+    <td><button data-del="${i}">✕</button></td>
+  </tr>`).join("");
+  updateKPIs(res);
+  checkWarn();
+  saveDraft();
+}
+
+function updateCellsOnly() {
+  const res = computeLocal();
+  const el = id => document.getElementById(id);
+  res.rows.forEach((r, i) => {
+    if (!el(`cd-${i}`)) return;
+    el(`cd-${i}`).textContent = r.calcDias;
+    el(`du-${i}`).textContent = r.diasUsados;
+    el(`pc-${i}`).textContent = (r.pct * 100).toFixed(2) + "%";
+    el(`c1-${i}`).textContent = fmt(r.cuota1);
+    el(`pe1-${i}`).textContent = fmt(r.pend1);
+    el(`r1-${i}`).textContent = fmt(r.rec1);
+    el(`c2-${i}`).textContent = fmt(r.cuota2);
+    el(`pe2-${i}`).textContent = fmt(r.pend2);
+    el(`r2-${i}`).textContent = fmt(r.rec2);
+  });
+  updateKPIs(res);
+  checkWarn();
+  saveDraft();
+}
+
+function checkWarn() {
+  const last = db.feriados.length ? db.feriados[db.feriados.length - 1].fecha : "";
+  const maxY = Number(last.slice(0, 4)) || 0;
+  const cy = Number(String(cur.fechaCorte || "").slice(0, 4)) || 0;
+  document.getElementById("warn").textContent =
+    (cy && maxY && cy > maxY) ? `⚠ No hay feriados cargados para ${cy}. Agrégalos en la pestaña Feriados.` : "";
+}
+
+function updateKPIs(res) {
+  lastTotal = res.totalPagar;
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><span>Cuotas calculadas</span><strong>${fmt(res.cuotasTotal)}</strong></div>
+    <div class="kpi"><span>Ya pagado</span><strong>${fmt(res.pagadoTotal)}</strong></div>
+    <div class="kpi"><span>Pendiente (base)</span><strong>${fmt(res.pendienteTotal)}</strong></div>
+    <div class="kpi"><span>Recargos (Párr. 106012)</span><strong>${fmt(res.recargosTotal)}</strong></div>
+    <div class="kpi"><span>Pendiente + recargos</span><strong>${fmt(res.pendMasRec)}</strong></div>
+    <div class="kpi"><span>Multa (sobre pendiente)</span><strong>${fmt(res.multaVal)}</strong></div>
+    <div class="kpi total"><span>TOTAL A PAGAR</span><strong>${fmt(res.totalPagar)}</strong></div>
+    <div class="kpi"><span>Total digital (-3%)</span><strong>${fmt(res.totalDigital)}</strong></div>`;
+}
+
+/* ===BLOQUE_LOCAL_INICIO=== */
+/* Sustituye al servidor Python: datos en el navegador del teléfono y Excel generado aquí mismo. */
+const DB_KEY = "fisc_bd_v2";
+const DB_BAK = "fisc_bd_v2.bak";
+const MAX_HISTORIAL = 200;
+const ANIO_INI = 2024, ANIO_FIN = 2040;
+const TOPE_RECARGO = 0.40;
+const FIXED_HOLIDAYS_MD = [
+  ["01-01", "Triunfo de la Revolución"],
+  ["01-02", "Día de la Victoria"],
+  ["05-01", "Día Internacional de los Trabajadores"],
+  ["07-25", "Fiesta de la Rebeldía Nacional"],
+  ["07-26", "Fiesta de la Rebeldía Nacional"],
+  ["07-27", "Fiesta de la Rebeldía Nacional"],
+  ["10-10", "Inicio de las luchas por la independencia"],
+  ["12-25", "Navidad"],
+];
+const pad = n => String(n).padStart(2, "0");
+const num = (v, def = 0) => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : def;
+  if (v === "" || v == null) return def;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : def;
+};
+function parseDateStr(s) {
+  const t = String(s ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
+  const [y, m, d] = t.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return dt;
+}
+const isoOf = dt => dt.toISOString().slice(0, 10);
+const dv = dt => (dt ? { date: dt } : null);
+const serialOf = dt => Math.round((dt.getTime() - Date.UTC(1899, 11, 30)) / 86400000);
+const cmpFecha = (a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
+
+function calcGoodFriday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  const d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  const easter = new Date(Date.UTC(y, month - 1, day));
+  easter.setUTCDate(easter.getUTCDate() - 2);
+  return isoOf(easter);
+}
+function buildDefaultHolidays() {
+  const items = [];
+  for (let y = ANIO_INI; y <= ANIO_FIN; y++) {
+    for (const [md, nombre] of FIXED_HOLIDAYS_MD) items.push({ fecha: `${y}-${md}`, nombre });
+    items.push({ fecha: calcGoodFriday(y), nombre: "Viernes Santo" });
+  }
+  return items.sort(cmpFecha);
+}
+function cleanHolidays(items) {
+  const out = {};
+  (Array.isArray(items) ? items : []).forEach(h => {
+    if (!h || typeof h !== "object") return;
+    const f = String(h.fecha ?? "").trim();
+    if (!parseDateStr(f)) return;
+    out[f] = { fecha: f, nombre: String(h.nombre || "Feriado").slice(0, 80) };
+  });
+  return Object.values(out).sort(cmpFecha);
+}
+function cleanHistorial(items) {
+  const out = [];
+  (Array.isArray(items) ? items : []).forEach(h => {
+    if (h && typeof h === "object") {
+      if (!h.id) h.id = newId();
+      out.push(h);
+    }
+  });
+  return out.slice(0, MAX_HISTORIAL);
+}
+function newDb() { return { v: 2, feriados: buildDefaultHolidays(), historial: [] }; }
+function normalizeDb(data) {
+  let fer = cleanHolidays(data.feriados);
+  if (data.v !== 2) {
+    const by = {};
+    fer.forEach(h => { by[h.fecha] = h; });
+    buildDefaultHolidays().forEach(h => { if (!by[h.fecha]) by[h.fecha] = h; });
+    fer = Object.values(by).sort(cmpFecha);
+  }
+  return { v: 2, feriados: fer, historial: cleanHistorial(data.historial) };
+}
+function loadDb() {
+  for (const k of [DB_KEY, DB_BAK]) {
+    let raw = null;
+    try { raw = localStorage.getItem(k); } catch (e) { raw = null; }
+    if (raw == null) continue;
+    try {
+      const data = JSON.parse(raw);
+      if (data && typeof data === "object" && !Array.isArray(data)) return normalizeDb(data);
+    } catch (e) {
+      if (k === DB_KEY) {
+        try { localStorage.setItem(DB_KEY + ".corrupto", raw); localStorage.removeItem(DB_KEY); } catch (_) {}
+      }
+    }
+  }
+  return newDb();
+}
+function saveDb(data) {
+  const txt = JSON.stringify(data);
+  try {
+    const prev = localStorage.getItem(DB_KEY);
+    if (prev != null) localStorage.setItem(DB_BAK, prev);
+    localStorage.setItem(DB_KEY, txt);
+  } catch (e) {
+    throw new Error("No se pudo guardar en el teléfono (¿memoria del navegador llena?)");
+  }
+}
+
+/* ---- Excel (sin librerías): mismas hojas, fórmulas y estilos que la versión Python ---- */
+const S_NORMAL = 0, S_HEAD = 1, S_MONEY = 2, S_PCT = 3, S_DATE = 4, S_PCT1 = 5, S_TITLE = 6, S_BOLD = 7, S_BMONEY = 8;
+const xmlEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const xmlAttr = s => xmlEsc(s).replace(/"/g, "&quot;");
+const cleanXml = t => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+function colLetter(n) {
+  let s = "";
+  while (n) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+class Sheet {
+  constructor(name) { this.name = name; this.cells = new Map(); this.widths = {}; }
+  put(r, c, v = null, st = S_NORMAL) {
+    if (v == null && st === S_NORMAL) return;
+    this.cells.set(r + "," + c, { r, c, v, st });
+  }
+  xml() {
+    const rows = new Map();
+    for (const cell of this.cells.values()) {
+      if (!rows.has(cell.r)) rows.set(cell.r, []);
+      rows.get(cell.r).push(cell);
+    }
+    const out = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'];
+    const wk = Object.keys(this.widths).map(Number).sort((a, b) => a - b);
+    if (wk.length) {
+      out.push("<cols>");
+      wk.forEach(c => out.push(`<col min="${c}" max="${c}" width="${this.widths[c]}" customWidth="1"/>`));
+      out.push("</cols>");
+    }
+    out.push("<sheetData>");
+    [...rows.keys()].sort((a, b) => a - b).forEach(r => {
+      out.push(`<row r="${r}">`);
+      rows.get(r).sort((a, b) => a.c - b.c).forEach(({ c, v, st }) => {
+        const ref = colLetter(c) + r;
+        const sa = st ? ` s="${st}"` : "";
+        if (v == null) out.push(`<c r="${ref}"${sa}/>`);
+        else if (v.f !== undefined) out.push(`<c r="${ref}"${sa}><f>${xmlEsc(cleanXml(v.f))}</f></c>`);
+        else if (v.date) out.push(`<c r="${ref}"${sa}><v>${serialOf(v.date)}</v></c>`);
+        else if (typeof v === "number") out.push(`<c r="${ref}"${sa}><v>${v}</v></c>`);
+        else out.push(`<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(cleanXml(v))}</t></is></c>`);
+      });
+      out.push("</row>");
+    });
+    out.push("</sheetData></worksheet>");
+    return out.join("");
+  }
+}
+const STYLES_XML =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<numFmts count="2"><numFmt numFmtId="164" formatCode="DD/MM/YYYY"/>' +
+  '<numFmt numFmtId="165" formatCode="0.0%"/></numFmts>' +
+  '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="11"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="12"/><name val="Calibri"/></font></fonts>' +
+  '<fills count="3"><fill><patternFill patternType="none"/></fill>' +
+  '<fill><patternFill patternType="gray125"/></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFDCEEFB"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="9">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+  '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>' +
+  '</cellXfs>' +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  '</styleSheet>';
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function buildXlsxFiles(sheets) {
+  const n = sheets.length;
+  let ct = XML_HEAD +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
+  for (let i = 1; i <= n; i++) {
+    ct += `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`;
+  }
+  ct += "</Types>";
+  const rels = XML_HEAD +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    '</Relationships>';
+  let wb = XML_HEAD +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>';
+  let wbrels = XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  sheets.forEach((sh, i) => {
+    const k = i + 1;
+    wb += `<sheet name="${xmlAttr(sh.name)}" sheetId="${k}" r:id="rId${k}"/>`;
+    wbrels += `<Relationship Id="rId${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k}.xml"/>`;
+  });
+  wb += '</sheets><calcPr fullCalcOnLoad="1"/></workbook>';
+  wbrels += `<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const files = [
+    { name: "[Content_Types].xml", data: ct },
+    { name: "_rels/.rels", data: rels },
+    { name: "xl/workbook.xml", data: wb },
+    { name: "xl/_rels/workbook.xml.rels", data: wbrels },
+    { name: "xl/styles.xml", data: STYLES_XML },
+  ];
+  sheets.forEach((sh, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sh.xml() }));
+  return files;
+}
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(files) {
+  const enc = new TextEncoder();
+  const u16 = v => [v & 255, (v >>> 8) & 255];
+  const u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  const parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const nameB = enc.encode(f.name);
+    const data = enc.encode(f.data);
+    const crc = crc32(data);
+    const size = data.length;
+    const local = new Uint8Array([
+      ...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+      ...u32(crc), ...u32(size), ...u32(size), ...u16(nameB.length), ...u16(0)]);
+    parts.push(local, nameB, data);
+    central.push(new Uint8Array([
+      ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+      ...u32(crc), ...u32(size), ...u32(size), ...u16(nameB.length), ...u16(0), ...u16(0), ...u16(0),
+      ...u16(0), ...u32(0), ...u32(offset)]), nameB);
+    offset += local.length + nameB.length + size;
+  }
+  let cenSize = 0;
+  central.forEach(c => { cenSize += c.length; });
+  const eocd = new Uint8Array([
+    ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+    ...u32(cenSize), ...u32(offset), ...u16(0)]);
+  return new Blob([...parts, ...central, eocd], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function slug(text) {
+  const t = String(text || "contribuyente").normalize("NFKD").replace(/[^\x00-\x7F]/g, "");
+  const clean = t.trim().replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+  return clean.slice(0, 36) || "contribuyente";
+}
+const manoOf = m => { const v = m.diasMano; return (v !== "" && v != null) ? Math.trunc(num(v)) : null; };
+const pagoOf = (m, k) => { const v = m[k]; return (v !== "" && v != null) ? Math.max(0, num(v)) : null; };
+
+function descargar(blob, nombre) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+function exportExcelLocal(payload, dbNow) {
+  const holidays = [...dbNow.feriados].sort(cmpFecha);
+  const ferRng = `Feriados!$A$2:$A$${Math.max(2, holidays.length + 1)}`;
+  const corteD = parseDateStr(payload.fechaCorte);
+  const meses = (Array.isArray(payload.meses) ? payload.meses : []).filter(m => m && typeof m === "object");
+  const base = num(payload.base), ded = num(payload.deduccion);
+  const t1 = num(payload.tasa1) / 100, t2 = num(payload.tasa2) / 100, multa = num(payload.multa) / 100;
+  const nombre = String(payload.contribuyente || "");
+
+  const header = (sh, row, texts) => texts.forEach((t, i) => sh.put(row, i + 1, t, S_HEAD));
+  const params = (sh, items) => items.forEach(([k, v, st], i) => { sh.put(i + 2, 1, k); sh.put(i + 2, 2, v, st); });
+
+  function build(kind) {
+    const esc_ = kind === "escala";
+    const sh = new Sheet(esc_ ? "Cálculo con escala" : "Cálculo 0.1% diario");
+    sh.put(1, 1, esc_ ? "Cálculo con escala de recargo – APP_Fiscalizacion" : "Cálculo 0.1% diario – APP_Fiscalizacion", S_TITLE);
+    let corte, multaRef, hdr;
+    if (esc_) {
+      params(sh, [
+        ["Contribuyente", nombre, S_NORMAL], ["Base (ingreso)", base, S_MONEY], ["Deducción", ded, S_MONEY],
+        ["Tasa 1 (sobre base)", t1, S_PCT], ["Tasa 2 (sobre base − deducción)", t2, S_PCT],
+        ["Tramo 1 hasta (días hábiles)", 30, S_NORMAL], ["Recargo tramo 1", 0.02, S_PCT],
+        ["Tramo 2 hasta (días hábiles)", 60, S_NORMAL], ["Recargo tramo 2", 0.05, S_PCT],
+        ["Más del tramo 2 (% diario)", 0.001, S_PCT1], ["Tope del recargo (Decreto-Ley 107)", TOPE_RECARGO, S_PCT],
+        ["Multa sobre pendiente (Decreto 308 Art. 118.1)", multa, S_PCT], ["Fecha de corte", dv(corteD), S_DATE],
+      ]);
+      corte = "$B$14"; multaRef = "$B$13"; hdr = 16;
+    } else {
+      params(sh, [
+        ["Contribuyente", nombre, S_NORMAL], ["Base (ingreso)", base, S_MONEY], ["Deducción", ded, S_MONEY],
+        ["Tasa 1 (sobre base)", t1, S_PCT], ["Tasa 2 (sobre base − deducción)", t2, S_PCT],
+        ["Recargo diario", 0.001, S_PCT1], ["Tope del recargo (Decreto-Ley 107)", TOPE_RECARGO, S_PCT],
+        ["Multa sobre pendiente", multa, S_PCT], ["Fecha de corte", dv(corteD), S_DATE],
+      ]);
+      corte = "$B$10"; multaRef = "$B$9"; hdr = 12;
+    }
+    const heads = ["Mes", "Vencimiento", "Días hábiles (calculados)", "Días a mano (opcional)",
+      "Días usados", "% recargo aplicado", "Cuota T1", "Pagó T1", "Pendiente T1",
+      "Recargo T1 (Párr. 106012)", "Cuota T2", "Pagó T2", "Pendiente T2", "Recargo T2 (Párr. 106012)"];
+    if (esc_) heads.push("Recargo T1 (papel)", "Recargo T2 (papel)");
+    const ncols = heads.length;
+    header(sh, hdr, heads);
+    const first = hdr + 1;
+    meses.forEach((m, idx) => {
+      const r = first + idx;
+      sh.put(r, 1, String(m.mes || "").trim());
+      sh.put(r, 2, dv(parseDateStr(m.vencimiento)), S_DATE);
+      sh.put(r, 3, { f: `IF(OR(A${r}="",B${r}="",${corte}=""),"",MAX(0,NETWORKDAYS(B${r}+1,${corte},${ferRng})))` });
+      sh.put(r, 4, manoOf(m));
+      sh.put(r, 5, { f: `IF(D${r}<>"",D${r},IF(C${r}="",0,C${r}))` });
+      if (esc_) sh.put(r, 6, { f: `IF(E${r}<=0,0,IF(E${r}<=$B$7,$B$8,IF(E${r}<=$B$9,$B$10,MIN(E${r}*$B$11,$B$12))))` }, S_PCT);
+      else sh.put(r, 6, { f: `IF(E${r}<=0,0,MIN(E${r}*$B$7,$B$8))` }, S_PCT);
+      sh.put(r, 7, { f: `IF(A${r}="",0,ROUND($B$3*$B$5,2))` }, S_MONEY);
+      sh.put(r, 8, pagoOf(m, "pago1"), S_MONEY);
+      sh.put(r, 9, { f: `ROUND(MAX(0,G${r}-H${r}),2)` }, S_MONEY);
+      sh.put(r, 10, { f: `ROUND(I${r}*F${r},2)` }, S_MONEY);
+      sh.put(r, 11, { f: `IF(A${r}="",0,ROUND(MAX(0,$B$3-$B$4)*$B$6,2))` }, S_MONEY);
+      sh.put(r, 12, pagoOf(m, "pago2"), S_MONEY);
+      sh.put(r, 13, { f: `ROUND(MAX(0,K${r}-L${r}),2)` }, S_MONEY);
+      sh.put(r, 14, { f: `ROUND(M${r}*F${r},2)` }, S_MONEY);
+      if (esc_) {
+        [[15, "papel1"], [16, "papel2"]].forEach(([col, key]) => {
+          if (m[key] !== "" && m[key] != null) sh.put(r, col, num(m[key]), S_MONEY);
+        });
+      }
+    });
+    const last = hdr + Math.max(1, meses.length);
+    const tot = last + 1;
+    sh.put(tot, 1, "TOTAL", S_BOLD);
+    for (let col = 7; col <= ncols; col++) {
+      const L = colLetter(col);
+      sh.put(tot, col, { f: `SUM(${L}${first}:${L}${last})` }, S_MONEY);
+    }
+    const titulo = esc_ ? "(con escala)" : "(0.1% diario)";
+    const resumen = [
+      ["Cuotas calculadas (T1 + T2)", `G${tot}+K${tot}`],
+      ["Ya pagado por el contribuyente", `H${tot}+L${tot}`],
+      ["Pendiente (base del recargo y la multa)", `I${tot}+M${tot}`],
+      ["Recargo por mora total (Párr. 106012)", `J${tot}+N${tot}`],
+      ["Pendiente + recargos", `B${tot + 3}+B${tot + 4}`],
+      ["Multa (sobre pendiente)", `ROUND(B${tot + 3}*${multaRef},2)`],
+      [`TOTAL A PAGAR ${titulo}`, `B${tot + 5}+B${tot + 6}`],
+      ["Total estimado pago digital (-3%)", `ROUND(B${tot + 7}*0.97,2)`],
+    ];
+    resumen.forEach(([k, f], i) => {
+      const idx = i + 1;
+      const big = idx === 7;
+      sh.put(tot + idx, 1, k, big ? S_BOLD : S_NORMAL);
+      sh.put(tot + idx, 2, { f }, big ? S_BMONEY : S_MONEY);
+    });
+    sh.widths = { 1: 42 };
+    for (let c = 2; c <= ncols; c++) sh.widths[c] = 16;
+    return sh;
+  }
+
+  const wf = new Sheet("Feriados");
+  header(wf, 1, ["Fecha", "Feriado", "Año"]);
+  holidays.forEach((h, i) => {
+    const idx = i + 2;
+    const dt = parseDateStr(h.fecha);
+    wf.put(idx, 1, dt ? dv(dt) : h.fecha, S_DATE);
+    wf.put(idx, 2, h.nombre);
+    wf.put(idx, 3, { f: `YEAR(A${idx})` });
+  });
+  wf.widths = { 1: 14, 2: 44 };
+
+  const corteTxt = corteD ? isoOf(corteD) : "sin_fecha";
+  const ahora = new Date();
+  const stamp = pad(ahora.getHours()) + pad(ahora.getMinutes());
+  const nombreArch = `ONAT_${slug(nombre)}_${corteTxt}_${stamp}.xlsx`;
+  const files = buildXlsxFiles([build("escala"), build("diario"), wf]);
+  descargar(makeZip(files), nombreArch);
+  return nombreArch;
+}
+
+async function api(url, body) {
+  try {
+    if (url === "/api/state") return { db: loadDb(), rootDir: "" };
+    if (url === "/api/archive") {
+      const d = loadDb();
+      const b = Object.assign({}, body);
+      const cid = String(b.id || "") || newId();
+      b.id = cid;
+      const i = d.historial.findIndex(h => h.id === cid);
+      if (i >= 0) d.historial[i] = b; else d.historial.unshift(b);
+      d.historial = d.historial.slice(0, MAX_HISTORIAL);
+      saveDb(d);
+      return d;
+    }
+    if (url === "/api/historial/del") {
+      const d = loadDb();
+      const cid = String(body.id || "");
+      d.historial = d.historial.filter(h => h.id !== cid);
+      saveDb(d);
+      return d;
+    }
+    if (url === "/api/feriados/add") {
+      const d = loadDb();
+      const fecha = String(body.fecha || "");
+      if (parseDateStr(fecha) && !d.feriados.some(f => f.fecha === fecha)) {
+        d.feriados.push({ fecha, nombre: String(body.nombre || "Feriado").slice(0, 80) });
+        d.feriados.sort(cmpFecha);
+        saveDb(d);
+      }
+      return d;
+    }
+    if (url === "/api/feriados/del") {
+      const d = loadDb();
+      const fecha = String(body.fecha || "");
+      d.feriados = d.feriados.filter(f => f.fecha !== fecha);
+      saveDb(d);
+      return d;
+    }
+    if (url === "/api/export/excel") {
+      return { path: exportExcelLocal(body, loadDb()) };
+    }
+    if (url === "/api/bd/save") {
+      const d = loadDb();
+      const hoy = new Date();
+      const nombre = `BD_ONAT_${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}-${pad(hoy.getDate())}.json`;
+      descargar(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" }), nombre);
+      saveDb(d);
+      return { path: nombre };
+    }
+    if (url === "/api/bd/restore") {
+      const d = loadDb();
+      if (Array.isArray(body.feriados)) d.feriados = cleanHolidays(body.feriados);
+      if (Array.isArray(body.historial)) d.historial = cleanHistorial(body.historial);
+      saveDb(d);
+      return d;
+    }
+    return { error: "Acción no encontrada" };
+  } catch (e) {
+    return { error: (e && e.message) || "error inesperado" };
+  }
+}
+/* ===BLOQUE_LOCAL_FIN=== */
+
+
+function applyDb(r) {
+  if (r && Array.isArray(r.feriados) && Array.isArray(r.historial)) {
+    db = r;
+    renderLists();
+    updateCellsOnly();
+    return true;
+  }
+  setSt("Error: " + ((r && r.error) || "respuesta inválida"));
+  return false;
+}
+
+function fillInputs() {
+  ["contribuyente", "base", "deduccion", "tasa1", "tasa2", "multa", "fechaCorte"].forEach(k => {
+    document.getElementById(k).value = cur[k] ?? "";
+  });
+  syncMetodo();
+}
+
+function syncMetodo() {
+  document.querySelectorAll("[data-metodo]").forEach(b =>
+    b.classList.toggle("active", b.dataset.metodo === (cur.metodo || "escala")));
+}
+
+function renderFeriados() {
+  const sel = document.getElementById("fAnio");
+  const years = [...new Set(db.feriados.map(f => f.fecha.slice(0, 4)))];
+  const prev = sel.value || String(new Date().getFullYear());
+  sel.innerHTML = years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
+  sel.value = years.includes(prev) ? prev : (years[0] || "");
+  document.getElementById("listF").innerHTML = db.feriados
+    .filter(f => f.fecha.startsWith(sel.value))
+    .map(f => `<div class="item"><span><b>${esc(f.fecha)}</b> · ${esc(f.nombre)}</span><button data-df="${esc(f.fecha)}">Quitar</button></div>`)
+    .join("");
+}
+
+function renderHistorial() {
+  document.getElementById("listH").innerHTML = db.historial.length
+    ? db.historial.map(h =>
+        `<div class="item"><span><b>${esc(h.contribuyente || "Sin nombre")}</b> · ${esc(h.fechaCorte || "-")} · ${fmt(h.totalSnapshot)}</span>
+         <div class="row"><button data-lh="${esc(h.id)}">Abrir</button><button data-dh="${esc(h.id)}">Borrar</button></div></div>`
+      ).join("")
+    : `<p class="sub">Sin casos guardados todavía.</p>`;
+}
+
+function renderLists() { renderFeriados(); renderHistorial(); }
+
+["contribuyente", "base", "deduccion", "tasa1", "tasa2", "multa", "fechaCorte"].forEach(k => {
+  document.getElementById(k).addEventListener("input", e => { cur[k] = e.target.value; updateCellsOnly(); });
+});
+document.getElementById("btnAddMes").onclick = () => { cur.meses.push(blankMes()); renderTable(); };
+document.getElementById("tbody").addEventListener("input", e => {
+  const { i, k } = e.target.dataset;
+  if (i !== undefined && k) { cur.meses[Number(i)][k] = e.target.value; updateCellsOnly(); }
+});
+document.getElementById("tbody").addEventListener("click", e => {
+  if (e.target.dataset.del !== undefined) {
+    cur.meses.splice(Number(e.target.dataset.del), 1);
+    if (!cur.meses.length) cur.meses.push(blankMes());
+    renderTable();
+  }
+});
+document.getElementById("fAnio").onchange = renderFeriados;
+
+document.getElementById("btnNuevo").onclick = async () => {
+  if ((cur.contribuyente || "").trim() || Number(cur.base || 0) > 0) {
+    const r = await api("/api/archive", { ...cur, totalSnapshot: lastTotal });
+    if (!applyDb(r)) return;
+  }
+  cur = blankCase(cur.metodo);
+  clearDraft();
+  fillInputs();
+  renderTable();
+  setSt("Formulario limpio. Caso anterior archivado.");
+};
+document.getElementById("btnEjemplo").onclick = () => {
+  if (((cur.contribuyente || "").trim() || Number(cur.base || 0) > 0) &&
+      !confirm("¿Reemplazar el caso actual por el ejemplo?")) return;
+  cur = sampleCase();
+  fillInputs();
+  renderTable();
+};
+document.getElementById("btnExcel").onclick = async () => {
+  setSt("Generando Excel…");
+  const r = await api("/api/export/excel", cur);
+  setSt(r.error ? "Error: " + r.error : "Excel descargado: " + r.path);
+};
+document.getElementById("btnSalvarBD").onclick = async () => {
+  const r = await api("/api/bd/save", {});
+  setSt(r.error ? "Error: " + r.error : "BD salvada: " + r.path);
+};
+document.getElementById("btnRestaurarBD").onclick = () => document.getElementById("fileBD").click();
+document.getElementById("fileBD").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (err) { setSt("Error: el archivo no es un JSON válido"); return; }
+  if (applyDb(await api("/api/bd/restore", data))) setSt("BD restaurada desde " + f.name);
+  e.target.value = "";
+};
+document.getElementById("btnAddF").onclick = async () => {
+  const fecha = document.getElementById("fFecha").value;
+  const nombre = document.getElementById("fNombre").value.trim() || "Feriado";
+  if (!fecha) return;
+  if (applyDb(await api("/api/feriados/add", { fecha, nombre }))) {
+    document.getElementById("fAnio").value = fecha.slice(0, 4);
+    renderFeriados();
+  }
+};
+document.getElementById("listF").onclick = async e => {
+  if (e.target.dataset.df !== undefined) applyDb(await api("/api/feriados/del", { fecha: e.target.dataset.df }));
+};
+document.getElementById("listH").onclick = async e => {
+  const { lh, dh } = e.target.dataset;
+  if (lh !== undefined) {
+    const h = db.historial.find(x => x.id === lh);
+    if (!h) return;
+    cur = Object.assign(blankCase(), JSON.parse(JSON.stringify(h)));
+    if (!Array.isArray(cur.meses) || !cur.meses.length) cur.meses = [blankMes()];
+    fillInputs();
+    renderTable();
+    document.querySelector('[data-tab="calculo"]').click();
+  }
+  if (dh !== undefined && confirm("¿Borrar este caso del historial?")) {
+    applyDb(await api("/api/historial/del", { id: dh }));
+  }
+};
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  ["calculo", "feriados", "historial", "ayuda"].forEach(t =>
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+});
+document.querySelectorAll("[data-metodo]").forEach(b => b.onclick = () => {
+  cur.metodo = b.dataset.metodo;
+  syncMetodo();
+  updateCellsOnly();
+});
+
+(async () => {
+  const init = await api("/api/state");
+  if (init && init.db) db = init.db;
+  document.getElementById("rootInfo").textContent = "Datos guardados en este teléfono (navegador)";
+  const d = loadDraft();
+  cur = d ? Object.assign(blankCase(), d) : sampleCase();
+  if (!cur.id) cur.id = newId();
+  fillInputs();
+  renderLists();
+  renderTable();
+})();
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+</script>
+</body>
+</html>
